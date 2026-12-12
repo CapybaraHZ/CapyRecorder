@@ -96,7 +96,11 @@
 
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+      // writeText 成功时 resolve(undefined)：必须显式回 true，
+      // 否则调用方 .then(ok) 会把「复制成功」误判成「复制失败」。
+      return navigator.clipboard.writeText(text)
+        .then(function () { return true; })
+        .catch(function () { return legacyCopy(text); });
     }
     return Promise.resolve(legacyCopy(text));
   }
@@ -106,9 +110,12 @@
     ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
+    ta.style.top = '0';
     ta.style.left = '-9999px';
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) { /* noop */ }
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(ta);

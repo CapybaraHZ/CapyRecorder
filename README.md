@@ -111,6 +111,12 @@ node tools/check-web.mjs
 站点根目录是 `web/`，全部使用相对路径，不依赖仓库名，因此项目页
 （`https://<user>.github.io/CapyRecorder/`）与自定义域都能直接用。
 
+> 当前已上线：仓库 `CapybaraHZ/CapyRecorder`，用户页
+> <https://capybarahz.github.io/CapyRecorder/>，管理端
+> <https://capybarahz.github.io/CapyRecorder/admin.html>（Pages Source = GitHub Actions）。
+> 管理端默认口令仍是 `Capybara`；`web/data/site.json` 是公开文件，哈希可离线爆破，
+> 正式对外前务必按 `web/config/README.txt` 改口令。
+
 ### 方式一：GitHub Actions（推荐，已在仓库里）
 
 `.github/workflows/pages.yml` 已就绪：

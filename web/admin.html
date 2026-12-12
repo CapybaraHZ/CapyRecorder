@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>CapyRecorder 管理端（本地）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23D9A441'/%3E%3Ctext%20x='16'%20y='22'%20font-family='sans-serif'%20font-size='14'%20font-weight='700'%20fill='%23231a05'%20text-anchor='middle'%3ECR%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="admin-body">
+
+<div id="banner-host"></div>
+
+<!-- ============================== 登录闸门 ============================== -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="brand" style="margin-bottom:14px">
+      <span class="brand-mark" aria-hidden="true">CR</span>
+      <span>CapyRecorder 管理端<small>仅本机浏览器数据 · 纯静态</small></span>
+    </div>
+    <h1>输入管理密码</h1>
+    <p>默认密码 <span class="mono">Capybara</span>，可在登录后的「安全设置」里改。<br>
+      密码校验完全在浏览器里做，<strong>不是真鉴权</strong>：能打开本页的人都可以尝试，且本页不含任何服务端数据。</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="login-password">密码</label>
+        <input id="login-password" type="password" autocomplete="current-password" placeholder="默认 Capybara">
+        <div class="err" id="login-err" role="alert"></div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="login-btn">进入</button>
+    </form>
+    <p class="mute" style="font-size:12px;margin:14px 0 0">
+      会话保存在本浏览器 localStorage，有效期 8 小时；换浏览器 / 清缓存即失效。
+    </p>
+  </div>
+</div>
+
+<!-- ============================== 主体 ============================== -->
+<div id="app" class="hidden">
+  <header class="site-header admin-header">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">CR</span>
+        <span>CapyRecorder 管理端<small>激活码 · 台账 · 工单 · 授权视频</small></span>
+      </a>
+      <nav class="site-nav">
+        <span class="badge" id="session-badge">会话 —</span>
+        <button class="btn btn-sm btn-ghost" type="button" id="logout-btn">退出</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="callout callout-warn" style="margin-top:16px">
+      <strong>纯前端存储提醒：</strong>订单、台账、工单、授权记录全部只存在当前浏览器
+      <span class="mono">localStorage</span> 里，<strong>换浏览器或清缓存会丢</strong>。请定期到「数据导入导出」导出备份。
+      本页不会实时收到工单，也不会自动开通任何授权。
+    </div>
+
+    <div class="tabbar" role="tablist" aria-label="管理端功能">
+      <button role="tab" data-tab="generate" aria-selected="true" id="tab-btn-generate">激活码生成</button>
+      <button role="tab" data-tab="ledger" aria-selected="false" id="tab-btn-ledger">订单台账</button>
+      <button role="tab" data-tab="tickets" aria-selected="false" id="tab-btn-tickets">用户问题</button>
+      <button role="tab" data-tab="security" aria-selected="false" id="tab-btn-security">安全设置</button>
+      <button role="tab" data-tab="data" aria-selected="false" id="tab-btn-data">数据导入导出</button>
+    </div>
+
+    <!-- ------------------------- 1. 激活码生成 ------------------------- -->
+    <section class="tabpanel" id="panel-generate" role="tabpanel" aria-labelledby="tab-btn-generate">
+      <div class="panel-head">
+        <h2>激活码生成</h2>
+        <span class="badge" id="algo-badge">算法自检 —</span>
+        <span class="spacer"></span>
+        <span class="mute" style="font-size:12.5px">算法与客户端一致，依据 <span class="mono">contracts/activation.md</span> v1</span>
+      </div>
+
+      <div class="grid-2">
+        <form class="card" id="gen-form" novalidate>
+          <div class="field">
+            <label for="gen-device">16 位设备码</label>
+            <input id="gen-device" class="mono-input" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="B4BE-45EB-CDFD-86DB 或 B4BE45EBCDFD86DB">
+            <div class="hint">大小写、空格、连字符都会自动容错；必须是 0–9 / A–F 的 16 个字符。</div>
+            <div class="err" id="gen-device-err" role="alert"></div>
+          </div>
+
+          <div class="field">
+            <label for="gen-plan">套餐</label>
+            <select id="gen-plan">
+              <option value="1">planId=1 · 月度版（10.00 元 / 30 天）</option>
+              <option value="2" selected>planId=2 · 永久版（25.00 元 / 永久）</option>
+            </select>
+            <div class="hint" id="gen-plan-hint"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="gen-date">到期基准日</label>
+              <input id="gen-date" type="date">
+              <div class="hint">月卡到期日 = 此日 + 30 天（UTC，只到天）；已有未到期记录时自动填「上次到期日」实现顺延。永久套餐忽略此项。</div>
+            </div>
+            <div class="field">
+              <label for="gen-expiry">到期日（自动算）</label>
+              <input id="gen-expiry" type="text" readonly class="mono-input">
+              <div class="hint" id="gen-expiry-hint">永久套餐写入哨兵值 65535。</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="gen-seq">期次 seq</label>
+              <input id="gen-seq" type="number" min="0" max="255" value="0" step="1">
+              <div class="hint" id="gen-seq-hint">同一设备 + 同一套餐再次签发时自动 seq+1。</div>
+            </div>
+            <div class="field">
+              <label>显示名称</label>
+              <div class="static-field mono" id="gen-display">——</div>
+              <div class="hint">自动生成（基准日 + 设备码后四位），用于台账与客服沟通，不需要手填。</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="gen-amount">实付金额（元）</label>
+              <input id="gen-amount" type="text" inputmode="decimal" placeholder="25.00">
+            </div>
+            <div class="field">
+              <label for="gen-payref">微信支付单号</label>
+              <input id="gen-payref" class="mono-input" type="text" inputmode="text" placeholder="可留空，事后在台账补">
+            </div>
+          </div>
+
+          <div class="err" id="gen-err" role="alert"></div>
+          <button class="btn btn-primary btn-block" type="submit" id="gen-btn">生成激活码并写入台账</button>
+        </form>
+
+        <div class="card">
+          <div class="panel-head" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <h3 style="margin:0">生成结果</h3>
+            <span class="badge" id="gen-state">未生成</span>
+          </div>
+          <div class="code-display" id="gen-code">— — — — —</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn" type="button" id="gen-copy-btn" disabled>复制激活码</button>
+            <button class="btn btn-ghost" type="button" id="gen-copy-full-btn" disabled>复制完整说明</button>
+          </div>
+          <pre class="output-box" id="gen-detail" style="margin-top:12px">尚未生成。</pre>
+          <div class="callout" style="margin-top:12px;margin-bottom:0">
+            <strong>把激活码回传给用户即可。</strong>同设备同套餐重发时 seq 会自动 +1，旧码随即失效（防回滚）。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------- 2. 订单台账 ------------------------- -->
+    <section class="tabpanel hidden" id="panel-ledger" role="tabpanel" aria-labelledby="tab-btn-ledger">
+      <div class="panel-head">
+        <h2>订单台账</h2>
+        <span class="badge" id="ledger-count">0 条</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" id="ledger-export-btn">导出 CSV（UTF-8 BOM）</button>
+      </div>
+
+      <div class="callout">
+        台账记录每次签发：<strong>显示名称 + 掩码设备码 + 套餐 + 标价（¥10.00 / ¥25.00）+ 实付 + 支付单号 + 签发时间 + seq + 激活码</strong>。标价来自 <span class="mono">plans.json</span> 的 <span class="mono">priceFen</span>；用户实付单独记在 <span class="mono">actualPaidFen</span>，两者不一致时以实付为对账依据。
+        按 <span class="mono">contracts/requirements.md</span> AC-25，列表与导出不展示完整 16 位设备码，只展示后四位（生成时的输入框里当然还是完整码）。
+      </div>
+
+      <div class="toolbar">
+        <div class="field">
+          <label for="ledger-filter-plan">套餐</label>
+          <select id="ledger-filter-plan">
+            <option value="">全部</option>
+            <option value="1">月度版（planId=1 / 30 天）</option>
+            <option value="2">永久版（planId=2）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ledger-filter-status">状态</label>
+          <select id="ledger-filter-status">
+            <option value="">全部</option>
+            <option value="active">有效（active）</option>
+            <option value="expired">已到期（expired）</option>
+            <option value="revoked">已撤销（revoked）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ledger-filter-text">搜索</label>
+          <input id="ledger-filter-text" type="text" placeholder="显示名称 / 激活码 / 支付单号">
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data" id="ledger-table">
+          <thead>
+            <tr>
+              <th>显示名称</th>
+              <th>设备码</th>
+              <th>套餐</th>
+              <th>标价</th>
+              <th>实付</th>
+              <th>支付单号</th>
+              <th>签发时间</th>
+              <th>seq</th>
+              <th>激活码</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body">
+            <tr class="empty-row"><td colspan="11">还没有记录。到「激活码生成」签发一条就会出现在这里。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ------------------------- 3. 用户问题 ------------------------- -->
+    <section class="tabpanel hidden" id="panel-tickets" role="tabpanel" aria-labelledby="tab-btn-tickets">
+      <div class="panel-head">
+        <h2>用户问题（工单）</h2>
+        <span class="badge" id="ticket-count">0 条</span>
+        <span class="spacer"></span>
+      </div>
+
+      <div class="chat-shell card">
+        <div class="chat-head">
+          <h3 style="margin:0">人工客服聊天区</h3>
+          <span class="mute" style="font-size:12.5px">粘贴用户发来的工单文本 → 解析成条目</span>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-primary" type="button" id="open-auth-video">查看授权视频</button>
+        </div>
+
+        <div class="field">
+          <label for="ticket-paste">粘贴工单文本（可一次粘贴多条，每条形如 <span class="mono">[CapyRecorder 工单]</span> 开头）</label>
+          <textarea id="ticket-paste" spellcheck="false" placeholder="[CapyRecorder 工单]
+显示名称: 2025-12-12-86DB
+套餐: 25 元永久
+版本: 1.0.0
+问题描述: 激活成功但点录制没反应"></textarea>
+          <div class="err" id="ticket-err" role="alert"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <button class="btn btn-primary btn-sm" type="button" id="ticket-parse-btn">解析并加入列表</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="ticket-clear-input">清空输入框</button>
+          <span class="mute" style="font-size:12.5px;align-self:center">工单只存在本浏览器，需自己复制回复文本发回用户。</span>
+        </div>
+
+        <div class="ticket-list" id="ticket-list" style="margin-top:14px">
+          <div class="empty-state">
+            <div class="big">—</div>
+            还没有工单。粘贴上面的文本并点「解析并加入列表」。<br>
+            本页不会自动收到任何工单，也不与用户端同步。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------- 4. 安全设置 ------------------------- -->
+    <section class="tabpanel hidden" id="panel-security" role="tabpanel" aria-labelledby="tab-btn-security">
+      <div class="panel-head"><h2>安全设置</h2></div>
+
+      <div class="callout callout-danger">
+        <strong>诚实提示：</strong>本管理端没有任何服务端，密码校验写在前端代码里，<strong>任何人都能查看源码并绕过</strong>。
+        它的作用只是「别让人随手点开就生成激活码」，不是账号体系，更不是权限控制。
+        真正需要保密的是<strong>激活密钥</strong>——而它同样内置在客户端与本站 JS 里，因此整套方案只能算「防误用 / 防搬运」，不是强 DRM。
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>修改管理密码</h3>
+          <p class="mute" style="font-size:13px">
+            改完密码后：把生成的 <span class="mono">password.json</span> 片段内容合并进
+            <span class="mono">web/data/site.json</span> 的 <span class="mono">admin</span> 节点 → commit → 重新部署，
+            然后清掉本浏览器的会话重新登录。
+          </p>
+          <form id="pwd-form" novalidate>
+            <div class="field">
+              <label for="pwd-new">新密码</label>
+              <input id="pwd-new" type="password" autocomplete="new-password" placeholder="至少 8 位，别用 Capybara">
+            </div>
+            <div class="field">
+              <label for="pwd-new2">再输一次</label>
+              <input id="pwd-new2" type="password" autocomplete="new-password">
+              <div class="err" id="pwd-err" role="alert"></div>
+            </div>
+            <div class="checkline" style="margin-bottom:12px">
+              <input id="pwd-apply" type="checkbox">
+              <label for="pwd-apply" style="margin:0">同时把新密码应用到这个浏览器（不改仓库文件）</label>
+            </div>
+            <button class="btn btn-primary" type="submit">生成 password.json 片段</button>
+          </form>
+          <pre class="output-box hidden" id="pwd-output" style="margin-top:12px"></pre>
+          <button class="btn btn-sm hidden" type="button" id="pwd-copy-btn" style="margin-top:8px">复制片段</button>
+        </div>
+
+        <div class="card">
+          <h3>GitHub PAT（可选）</h3>
+          <p class="mute" style="font-size:13px">
+            只存本浏览器 <span class="mono">crfp.v1.gh.pat</span>，用于将来「把台账/工单推到 GitHub」的可选通道。
+            本期没有实现自动同步，<strong>填了也不会自动推送</strong>；不需要就别填。PAT 泄露 = 仓库写权限泄露。
+          </p>
+          <div class="field">
+            <label for="pat-input">Fine-grained PAT</label>
+            <input id="pat-input" type="password" autocomplete="off" placeholder="github_pat_…">
+            <div class="hint" id="pat-hint">当前：未保存</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" type="button" id="pat-save-btn">保存到本浏览器</button>
+            <button class="btn btn-sm btn-danger" type="button" id="pat-clear-btn">一键清除</button>
+          </div>
+
+          <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+          <h3>会话</h3>
+          <p class="mute" style="font-size:13px" id="session-info">—</p>
+          <button class="btn btn-sm" type="button" id="session-clear-btn">立即结束会话</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------- 5. 数据导入导出 ------------------------- -->
+    <section class="tabpanel hidden" id="panel-data" role="tabpanel" aria-labelledby="tab-btn-data">
+      <div class="panel-head"><h2>数据导入导出</h2></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>导出全部本地数据</h3>
+          <p class="mute" style="font-size:13px">
+            导出为 <span class="mono">capyrecorder-admin-backup.json</span>，含台账、工单、已导入授权包元数据、安全设置（不含密码哈希明文以外的秘密；PAT <strong>不会</strong>被导出）。
+            文件里可能含买家联系方式，请自行保管。
+          </p>
+          <pre class="output-box" id="data-stats">正在统计…</pre>
+          <button class="btn btn-primary" type="button" id="data-export-btn" style="margin-top:10px">导出备份 JSON</button>
+        </div>
+
+        <div class="card">
+          <h3>导入并合并</h3>
+          <p class="mute" style="font-size:13px">
+            按主键（<span class="mono">activationId</span> / <span class="mono">ticketId</span>）去重合并：
+            已存在的记录不覆盖，新记录追加。<strong>导入不会删除</strong>现有数据。
+          </p>
+          <div class="field">
+            <label for="data-import-file">选择备份文件</label>
+            <input id="data-import-file" type="file" accept="application/json,.json">
+          </div>
+          <pre class="output-box" id="data-import-result">尚未导入。</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>CapyRecorder 管理端 · 纯静态 · 所有数据仅在本浏览器</div>
+      <div>算法自检依据 contracts/activation.md 的 3 组向量 + N1–N6 负向用例</div>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================== 授权视频抽屉 ============================== -->
+<div class="drawer-backdrop hidden" id="auth-drawer" role="dialog" aria-modal="true" aria-labelledby="auth-drawer-title">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2 id="auth-drawer-title">查看授权视频</h2>
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-ghost" type="button" id="close-auth-drawer">关闭</button>
+    </div>
+
+    <div class="callout" style="font-size:12.5px">
+      只有用户<strong>主动授权</strong>并发给你的授权包才能在这里播放。本页没有任何「查看用户录像列表」的入口，
+      也无法访问用户电脑上的文件——你看到的就是你手动选择导入的那一个包。
+    </div>
+
+    <div class="dropzone" id="auth-dropzone" tabindex="0" role="button">
+      <div style="font-size:22px;margin-bottom:6px">＋</div>
+      点这里选择授权包：<span class="mono">auth.json</span> + 视频文件（可多选）
+      <input type="file" id="auth-files" multiple accept="application/json,.json,video/*">
+    </div>
+    <div class="err" id="auth-err" role="alert"></div>
+
+    <div id="auth-empty" class="empty-state">
+      <div class="big">▢</div>
+      用户未授权任何视频。<br>
+      <span class="mute" style="font-size:12.5px">导入授权包后，这里会显示可播放的视频与它的元数据。</span>
+    </div>
+
+    <div id="auth-result" class="hidden">
+      <div class="video-shell">
+        <video id="auth-video" controls preload="metadata"></video>
+      </div>
+      <table class="meta-table">
+        <tbody>
+          <tr><th>文件名</th><td id="auth-meta-filename">—</td></tr>
+          <tr><th>大小</th><td id="auth-meta-size">—</td></tr>
+          <tr><th>设备码后四位</th><td id="auth-meta-last4">—</td></tr>
+          <tr><th>录像标识 sessionId</th><td id="auth-meta-session">—</td></tr>
+          <tr><th>授权时间</th><td id="auth-meta-time">—</td></tr>
+          <tr><th>显示名称</th><td id="auth-meta-display">—</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <a class="btn btn-sm" id="auth-download" download>下载此视频</a>
+        <button class="btn btn-sm btn-ghost" type="button" id="auth-reset-btn">清空当前包</button>
+      </div>
+      <p class="mute" style="font-size:12px;margin-top:12px">
+        视频只在你当前这个标签页的内存里（不会写进 localStorage，也不会被上传）。刷新页面即清除；
+        需要长期留存请点「下载此视频」自己保存。
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="assets/activation.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/CapyRecorder.Core/CapyRecorder.Core.csproj" />
+  <Project Path="src/CapyRecorder.App/CapyRecorder.App.csproj" />
+  <Project Path="tests/CapyRecorder.ContractTests/CapyRecorder.ContractTests.csproj" />
+</Solution>

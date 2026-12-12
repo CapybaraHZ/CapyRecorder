@@ -1,0 +1,471 @@
+<UserControl x:Class="CapyRecorder.App.Views.Pages.RecordPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource UiFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="80" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="388" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= 左：预览 + 状态 ================= -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="44" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border x:Name="PreviewHost" Grid.Row="0" Height="342" Background="{StaticResource PreviewBrush}"
+                        CornerRadius="10" ClipToBounds="True" SizeChanged="OnPreviewSizeChanged"
+                        BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                    <Grid>
+                        <!-- 录制中：Core PreviewReady 缩略图（4–8 fps） -->
+                        <Image Source="{Binding PreviewImage}" Stretch="Uniform"
+                               Visibility="{Binding HasPreview, Converter={StaticResource BoolToVis}}"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+
+                        <!-- 未录制：占位 -->
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisInverse}}">
+                            <Border Width="72" Height="72" CornerRadius="18" Background="#FF1B1E23"
+                                    BorderBrush="#FF2E333A" BorderThickness="1" HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconRecord}" Stroke="#FF4B525B" StrokeThickness="1.3"
+                                      Width="34" Height="34" Stretch="Uniform" StrokeLineJoin="Round"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            </Border>
+                            <TextBlock Text="{Binding PreviewPlaceholder}" FontSize="13" Foreground="#FF767D86"
+                                       HorizontalAlignment="Center" Margin="0,14,0,0" />
+                            <TextBlock Text="录制开始后会在这里显示 4–8 fps 的实时缩略图" FontSize="11"
+                                       Foreground="#FF5B6169" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                        </StackPanel>
+
+                        <!-- 3 秒倒计时遮罩 -->
+                        <Border Background="#B3000000" Visibility="{Binding HasCountdown, Converter={StaticResource BoolToVis}}">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding CountdownText}" FontSize="64" FontWeight="Bold"
+                                           Foreground="{StaticResource GoldBrush}" HorizontalAlignment="Center" />
+                                <TextBlock Text="即将开始录制" FontSize="13" Foreground="#FFD8DBDF"
+                                           HorizontalAlignment="Center" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 左下角参数角标 -->
+                        <Border VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12"
+                                Background="#CC15171A" CornerRadius="7" Padding="9,4">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Fill="{StaticResource GoldBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PresetSummary}" FontSize="11" Foreground="#FFC9CDD3"
+                                           Margin="6,0,0,0" />
+                                <TextBlock Text="{Binding SourceLabel}" FontSize="11" Foreground="#FF7C838C"
+                                           Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 录制中角标 -->
+                        <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="14"
+                                Background="#CC15171A" CornerRadius="7" Padding="9,4"
+                                Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="{StaticResource DangerBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="REC" FontSize="11" FontWeight="SemiBold" Foreground="#FFE7E9EC"
+                                           Margin="6,0,0,0" />
+                                <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                           Foreground="#FFE7E9EC" Margin="8,0,0,0" />
+                                <TextBlock Text="· 已暂停" FontSize="11" Foreground="{StaticResource GoldBrush}"
+                                           Margin="6,0,0,0"
+                                           Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 未激活遮罩提示（不遮挡占位说明） -->
+                        <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="12"
+                                Background="#CC2A1F12" CornerRadius="7" Padding="9,4"
+                                Visibility="{Binding CanRecordNow, Converter={StaticResource BoolToVisInverse}}">
+                            <TextBlock Text="{Binding EntitlementNote}" FontSize="11" Foreground="{StaticResource GoldBrush}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 状态行（固定高度，避免布局跳动） -->
+                <Grid Grid.Row="2">
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource TextDanger}" VerticalAlignment="Center"
+                               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding InfoMessage}" Style="{StaticResource TextSuccess}" VerticalAlignment="Center"
+                               Visibility="{Binding HasInfo, Converter={StaticResource BoolToVis}}"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+
+                <Border Grid.Row="3" Style="{StaticResource Card}" Padding="18,14" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <TextBlock Text="录制小提示" Style="{StaticResource TextCardTitle}" FontSize="13" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Path Data="{StaticResource IconShield}" Stroke="{StaticResource GoldBrush}" StrokeThickness="1.5"
+                                  Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Top" />
+                            <TextBlock Style="{StaticResource TextHint}" Margin="9,0,0,0" MaxWidth="520"
+                                       Text="默认不会上传任何视频。只有你对某条录像点「授权此视频给管理员查看」，客服才能看到那一条。" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Path Data="{StaticResource IconWarn}" Stroke="{StaticResource SubTextBrush}" StrokeThickness="1.5"
+                                  Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Top" />
+                            <TextBlock Style="{StaticResource TextHint}" Margin="9,0,0,0" MaxWidth="520"
+                                       Text="录制中会锁定录制参数；按键屏蔽为客户端级别，Ctrl+Alt+Del 无法拦截（系统限制）。" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Path Data="{StaticResource IconDisk}" Stroke="{StaticResource SubTextBrush}" StrokeThickness="1.5"
+                                  Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Top" />
+                            <TextBlock Style="{StaticResource TextHint}" Margin="9,0,0,0" MaxWidth="520"
+                                       Text="录像按 1.8 GB 分段保存；磁盘写满会停止录制并保留已完成的分段。" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ================= 右：配置卡片 ================= -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,2,0">
+                    <StackPanel Margin="18,16,16,16" IsEnabled="{Binding IsConfigEnabled}">
+
+                        <TextBlock Text="录制源" Style="{StaticResource TextSectionTitle}" />
+                        <UniformGrid Columns="2" Margin="0,10,0,0">
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Source" Content="全屏"
+                                         Tag="整个桌面（所有显示器拼接）" Margin="0,0,6,6"
+                                         IsChecked="{Binding SourceKind, Converter={StaticResource EqualsToBool}, ConverterParameter=fullscreen, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Source" Content="指定显示器"
+                                         Tag="选择一块屏幕" Margin="0,0,0,6"
+                                         IsChecked="{Binding SourceKind, Converter={StaticResource EqualsToBool}, ConverterParameter=monitor, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Source" Content="摄像头"
+                                         Tag="只录摄像头画面" Margin="0,0,6,0"
+                                         IsChecked="{Binding SourceKind, Converter={StaticResource EqualsToBool}, ConverterParameter=camera, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Source" Content="摄像头 + 屏幕"
+                                         Tag="单文件合成画中画" 
+                                         IsChecked="{Binding SourceKind, Converter={StaticResource EqualsToBool}, ConverterParameter=camera+screen, Mode=TwoWay}" />
+                        </UniformGrid>
+
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsMonitorSource, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="显示器" Style="{StaticResource TextLabel}" />
+                            <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding Monitors}"
+                                      SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="Display" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsCameraSource, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="摄像头设备" Style="{StaticResource TextLabel}" />
+                            <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding Cameras}"
+                                      SelectedItem="{Binding SelectedCamera}" DisplayMemberPath="Display" />
+                        </StackPanel>
+
+                        <Border Style="{StaticResource Divider}" Margin="0,14,0,10" />
+
+                        <TextBlock Text="音频" Style="{StaticResource TextSectionTitle}" />
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconVolume}" Stroke="{StaticResource SubTextBrush}"
+                                  StrokeThickness="1.5" Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Margin="10,0,12,0">
+                                <TextBlock Text="系统声音" FontSize="13" />
+                                <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding SystemLevel, Mode=OneWay}" Margin="0,5,0,0" />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                          IsChecked="{Binding IsSystemAudio}" />
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconMic}" Stroke="{StaticResource SubTextBrush}"
+                                  StrokeThickness="1.5" Width="17" Height="17" Stretch="Uniform" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Margin="10,0,12,0">
+                                <TextBlock Text="麦克风" FontSize="13" />
+                                <ProgressBar Style="{StaticResource LevelBar}" Value="{Binding MicLevel, Mode=OneWay}" Margin="0,5,0,0" />
+                            </StackPanel>
+                            <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                          IsChecked="{Binding IsMicrophone}" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource TextHint}" Margin="27,8,0,0" Text="{Binding LevelHint}" />
+
+                        <Border Style="{StaticResource Divider}" Margin="0,14,0,10" />
+
+                        <TextBlock Text="画质" Style="{StaticResource TextSectionTitle}" />
+                        <UniformGrid Columns="3" Margin="0,10,0,0">
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Preset" Content="流畅"
+                                         Tag="720p30" Margin="0,0,5,0" Padding="10,8"
+                                         IsChecked="{Binding PresetKey, Converter={StaticResource EqualsToBool}, ConverterParameter=smooth, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Preset" Content="均衡"
+                                         Tag="1080p30" Margin="0,0,5,0" Padding="10,8"
+                                         IsChecked="{Binding PresetKey, Converter={StaticResource EqualsToBool}, ConverterParameter=balanced, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource SelectCard}" GroupName="Preset" Content="高清"
+                                         Tag="1080p60" Padding="10,8"
+                                         IsChecked="{Binding PresetKey, Converter={StaticResource EqualsToBool}, ConverterParameter=hd, Mode=TwoWay}" />
+                        </UniformGrid>
+                        <TextBlock Style="{StaticResource TextHint}" Margin="0,8,0,0" Text="{Binding QualityPresetHint}" />
+
+                        <Expander Style="{StaticResource Fold}" Header="高级参数" Margin="0,6,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="分辨率" Style="{StaticResource TextLabel}" />
+                                        <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding Resolutions}"
+                                                  SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="Label" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="帧率" Style="{StaticResource TextLabel}" />
+                                        <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding FpsOptions}"
+                                                  SelectedItem="{Binding SelectedFps}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="JPEG 质量" FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding JpegQuality}" FontFamily="{StaticResource MonoFont}"
+                                               HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource GoldBrush}" />
+                                </Grid>
+                                <Slider Style="{StaticResource InputSlider}" Minimum="1" Maximum="100"
+                                        Value="{Binding JpegQuality}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Expander>
+
+                        <Expander Style="{StaticResource Fold}" Header="水印">
+                            <StackPanel>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="启用水印（烧录进画面）" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}"
+                                                  IsChecked="{Binding WatermarkEnabled}" />
+                                </Grid>
+                                <TextBlock Text="水印文字" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                                <TextBox Style="{StaticResource Input}" Text="{Binding WatermarkText, UpdateSourceTrigger=PropertyChanged}"
+                                         Tag="CapyRecorder {yyyy-MM-dd HH:mm}" />
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="字号" FontSize="12" Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding WatermarkFontSize}" FontFamily="{StaticResource MonoFont}"
+                                               HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource GoldBrush}" />
+                                </Grid>
+                                <Slider Style="{StaticResource InputSlider}" Minimum="10" Maximum="64"
+                                        Value="{Binding WatermarkFontSize}" Margin="0,4,0,0" />
+                                <TextBlock Text="位置" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                                <WrapPanel>
+                                    <RadioButton Style="{StaticResource SelectPill}" GroupName="WmCorner" Content="左上" Margin="0,0,5,0"
+                                                 IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topLeft, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource SelectPill}" GroupName="WmCorner" Content="右上" Margin="0,0,5,0"
+                                                 IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topRight, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource SelectPill}" GroupName="WmCorner" Content="左下" Margin="0,0,5,0"
+                                                 IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomLeft, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource SelectPill}" GroupName="WmCorner" Content="右下" Margin="0,0,5,0"
+                                                 IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomRight, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource SelectPill}" GroupName="WmCorner" Content="自定义"
+                                                 IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=custom, Mode=TwoWay}" />
+                                </WrapPanel>
+                                <TextBlock Text="透明度" Style="{StaticResource TextLabel}" Margin="0,12,0,6" />
+                                <Slider Style="{StaticResource InputSlider}" Minimum="10" Maximum="100"
+                                        Value="{Binding WatermarkOpacity}" />
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="图片水印" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding WatermarkImageLabel}" FontSize="11"
+                                               Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center"
+                                               Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}"
+                                                  IsChecked="{Binding UseImageWatermark}" />
+                                </Grid>
+                                <Button Style="{StaticResource GhostButton}" Content="选择水印图片" HorizontalAlignment="Left"
+                                        Margin="0,8,0,0" Command="{Binding BrowseImageCommand}" />
+                                <TextBlock Style="{StaticResource TextHint}" Margin="0,8,0,0"
+                                           Text="当前版本只把文字水印烧录进画面；透明度与图片水印为预留项（配置会保存，暂不生效）。" />
+                            </StackPanel>
+                        </Expander>
+
+                        <Expander Style="{StaticResource Fold}" Header="按键限制（录制中生效）">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽 Win 键" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockWinKey}" />
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽 Win 组合键（D / E / R）" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockWinCombos}" />
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽 Ctrl + Esc" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockCtrlEsc}" />
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽 Alt + Tab" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockAltTab}" />
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽 Alt + F4" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockAltF4}" />
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="屏蔽任务管理器（Ctrl+Shift+Esc）" FontSize="13" VerticalAlignment="Center" />
+                                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockTaskManager}" />
+                                </Grid>
+                                <Border Background="{StaticResource GoldSoftBrush}" CornerRadius="7" Padding="10,7" Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconShield}" Stroke="{StaticResource GoldBrush}"
+                                              StrokeThickness="1.5" Width="14" Height="14" Stretch="Uniform"
+                                              VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding HotkeyFixedHint}" FontSize="11"
+                                                   Foreground="{StaticResource GoldBrush}" Margin="8,0,0,0"
+                                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ================= 底部控制条 ================= -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,0">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 开始 / 停止 -->
+                <Button Grid.Column="0" Style="{StaticResource RecordButton}" Command="{Binding StartCommand}"
+                        Visibility="{Binding IsIdle, Converter={StaticResource BoolToVis}}"
+                        ToolTip="未激活时会先提示并跳到激活页">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" Fill="#FF1B1D21" VerticalAlignment="Center" />
+                        <TextBlock Text="开始录制" FontSize="16" FontWeight="SemiBold" Foreground="#FF1B1D21" Margin="9,0,0,0" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="0" Style="{StaticResource StopButton}" Command="{Binding StopCommand}"
+                        Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconStop}" Stroke="#FFFFFFFF" StrokeThickness="1.6" Width="13" Height="13"
+                              Stretch="Uniform" VerticalAlignment="Center" Fill="#FFFFFFFF" />
+                        <TextBlock Text="停止录制" FontSize="16" FontWeight="SemiBold" Foreground="#FFFFFFFF" Margin="9,0,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="52" MinWidth="96" Margin="10,0,0,0"
+                        Command="{Binding PauseCommand}" Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconPause}" Stroke="{StaticResource TextBrush}" StrokeThickness="1.5"
+                              Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PauseButtonText}" FontSize="14" Margin="7,0,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <!-- 计时 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center">
+                    <Path Data="{StaticResource IconClock}" Stroke="{StaticResource SubTextBrush}" StrokeThickness="1.5"
+                          Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                    <StackPanel Margin="8,0,0,0">
+                        <TextBlock Text="{Binding ElapsedText}" FontFamily="{StaticResource MonoFont}" FontSize="22"
+                                   Foreground="{StaticResource TextBrush}" />
+                        <TextBlock Text="{Binding StatsText}" FontSize="10" Foreground="{StaticResource SubTextBrush}"
+                                   Margin="0,-2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 右侧集群 -->
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="1" Height="34" Background="{StaticResource LineBrush}" Margin="0,0,18,0" />
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0"
+                                ToolTip="{Binding MuteHint}">
+                        <Path Data="{StaticResource IconMute}" Stroke="{StaticResource SubTextBrush}" StrokeThickness="1.5"
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock Text="麦克风静音" FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                                   VerticalAlignment="Center" Margin="7,0,9,0" />
+                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding IsMicMuted}"
+                                      IsEnabled="{Binding MuteSupported}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                        <Path Data="{StaticResource IconDisk}" Stroke="{StaticResource SubTextBrush}" StrokeThickness="1.5"
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DiskFreeText}" FontSize="12" VerticalAlignment="Center" Margin="7,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding DiskLow}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="3 秒倒计时" FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding CountdownEnabled}"
+                                      VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

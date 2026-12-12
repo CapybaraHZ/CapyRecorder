@@ -1,0 +1,344 @@
+<UserControl x:Class="CapyRecorder.App.Views.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{StaticResource UiFont}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource PrimaryButton}" Content="保存设置" Command="{Binding SaveCommand}" />
+            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="打开数据目录" Margin="8,0,0,0"
+                    Command="{Binding OpenDataFolderCommand}" />
+            <Grid Grid.Column="2" Margin="14,0,0,0">
+                <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource TextDanger}" VerticalAlignment="Center"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource TextSuccess}" VerticalAlignment="Center"
+                           Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <Button Grid.Column="3" Style="{StaticResource DangerGhostButton}" Content="退出登录" Command="{Binding LogoutCommand}" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左列 -->
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="输出与默认录制参数" Style="{StaticResource TextCardTitle}" />
+                            <TextBlock Text="输出目录" Style="{StaticResource TextLabel}" Margin="0,12,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource Input}" Text="{Binding OutputDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                         FontSize="12" />
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="选择" Width="64"
+                                        Margin="8,0,0,0" Command="{Binding BrowseOutputCommand}" />
+                            </Grid>
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="分辨率" Style="{StaticResource TextLabel}" />
+                                    <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding Resolutions}"
+                                              SelectedItem="{Binding SelectedResolution}" DisplayMemberPath="Label" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="帧率" Style="{StaticResource TextLabel}" />
+                                    <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding FpsOptions}"
+                                              SelectedItem="{Binding SelectedFps}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="JPEG 质量" FontSize="12" Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding JpegQuality}" FontFamily="{StaticResource MonoFont}"
+                                           HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource GoldBrush}" />
+                            </Grid>
+                            <Slider Style="{StaticResource InputSlider}" Minimum="1" Maximum="100" Value="{Binding JpegQuality}"
+                                    Margin="0,4,0,0" />
+
+                            <Border Style="{StaticResource Divider}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="默认开启系统声音" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding DefaultSystemAudio}" />
+                            </Grid>
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="默认开启麦克风" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding DefaultMicrophone}" />
+                            </Grid>
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="开始前 3 秒倒计时" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CountdownEnabled}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="水印默认值" Style="{StaticResource TextCardTitle}" />
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="默认启用水印" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding WatermarkEnabled}" />
+                            </Grid>
+                            <TextBlock Text="水印文字" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                            <TextBox Style="{StaticResource Input}" Text="{Binding WatermarkText, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{Binding WatermarkVariablesHint}" Style="{StaticResource TextHint}" Margin="0,5,0,0" />
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="字号" FontSize="12" Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding WatermarkFontSize}" FontFamily="{StaticResource MonoFont}"
+                                           HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource GoldBrush}" />
+                            </Grid>
+                            <Slider Style="{StaticResource InputSlider}" Minimum="10" Maximum="64" Value="{Binding WatermarkFontSize}"
+                                    Margin="0,4,0,0" />
+
+                            <TextBlock Text="默认位置" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                            <WrapPanel>
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="WmDefault" Content="左上" Margin="0,0,5,0"
+                                             IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topLeft, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="WmDefault" Content="右上" Margin="0,0,5,0"
+                                             IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topRight, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="WmDefault" Content="左下" Margin="0,0,5,0"
+                                             IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomLeft, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="WmDefault" Content="右下" Margin="0,0,5,0"
+                                             IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomRight, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="WmDefault" Content="自定义"
+                                             IsChecked="{Binding WatermarkCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=custom, Mode=TwoWay}" />
+                            </WrapPanel>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="边距 / 透明度" FontSize="12" Foreground="{StaticResource SubTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                           Foreground="{StaticResource GoldBrush}" HorizontalAlignment="Right">
+                                    <Run Text="{Binding WatermarkMargin, Mode=OneWay}" />
+                                    <Run Text="px · " />
+                                    <Run Text="{Binding WatermarkOpacity, Mode=OneWay}" />
+                                    <Run Text="%" />
+                                </TextBlock>
+                            </Grid>
+                            <Slider Style="{StaticResource InputSlider}" Minimum="0" Maximum="200" Value="{Binding WatermarkMargin}" Margin="0,4,0,0" />
+                            <Slider Style="{StaticResource InputSlider}" Minimum="10" Maximum="100" Value="{Binding WatermarkOpacity}" Margin="0,6,0,0" />
+                            <TextBlock Style="{StaticResource TextHint}" Margin="0,8,0,0"
+                                       Text="当前版本只烧录文字水印（文字 / 字号 / 边距 / 四角位置）；透明度与图片水印为预留项。" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 右列 -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="摄像头画中画" Style="{StaticResource TextCardTitle}" />
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="默认开启摄像头" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CameraEnabled}" />
+                            </Grid>
+                            <TextBlock Text="默认位置" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                            <WrapPanel>
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="CamCorner" Content="左上" Margin="0,0,5,0"
+                                             IsChecked="{Binding CameraCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topLeft, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="CamCorner" Content="右上" Margin="0,0,5,0"
+                                             IsChecked="{Binding CameraCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=topRight, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="CamCorner" Content="左下" Margin="0,0,5,0"
+                                             IsChecked="{Binding CameraCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomLeft, Mode=TwoWay}" />
+                                <RadioButton Style="{StaticResource SelectPill}" GroupName="CamCorner" Content="右下"
+                                             IsChecked="{Binding CameraCorner, Converter={StaticResource EqualsToBool}, ConverterParameter=bottomRight, Mode=TwoWay}" />
+                            </WrapPanel>
+                            <TextBlock Text="画面大小" Style="{StaticResource TextLabel}" Margin="0,10,0,6" />
+                            <ComboBox Style="{StaticResource Combo}" ItemsSource="{Binding CameraSizes}"
+                                      SelectedItem="{Binding CameraSizeKey}" />
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="水平镜像" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding CameraMirror}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="按键限制默认值" Style="{StaticResource TextCardTitle}" />
+                            <TextBlock Style="{StaticResource TextHint}" Margin="0,8,0,0"
+                                       Text="仅在录制期间生效；新建设置会作为下次录制的默认值。" />
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Win 键" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockWinKey}" />
+                            </Grid>
+                            <Grid Margin="0,9,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Win 组合键（D / E / R）" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockWinCombos}" />
+                            </Grid>
+                            <Grid Margin="0,9,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Ctrl + Esc" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockCtrlEsc}" />
+                            </Grid>
+                            <Grid Margin="0,9,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Alt + Tab" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockAltTab}" />
+                            </Grid>
+                            <Grid Margin="0,9,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Alt + F4" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockAltF4}" />
+                            </Grid>
+                            <Grid Margin="0,9,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="任务管理器（Ctrl+Shift+Esc）" FontSize="13" VerticalAlignment="Center" />
+                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding BlockTaskManager}" />
+                            </Grid>
+                            <Border Background="{StaticResource GoldSoftBrush}" CornerRadius="7" Padding="10,7" Margin="0,12,0,0">
+                                <TextBlock Text="{Binding HotkeyFixedHint}" FontSize="11" Foreground="{StaticResource GoldBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="隐私说明" Style="{StaticResource TextCardTitle}" />
+                            <TextBlock Text="{Binding PrivacyText}" Style="{StaticResource TextHint}" Margin="0,10,0,0"
+                                       LineHeight="20" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="版本与授权" Style="{StaticResource TextCardTitle}" />
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="版本" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding VersionText}" FontSize="11" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="套餐" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding PlanSummary}" FontSize="11" HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="设备码" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding DeviceCode}" FontFamily="{StaticResource MonoFont}"
+                                           FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="数据目录" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding DataDirectory}" FontSize="10" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="密码配置" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding ConfigurationSource}" FontSize="10" HorizontalAlignment="Right"
+                                           Foreground="{StaticResource SubTextBrush}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Border Background="{StaticResource BgDeepBrush}" CornerRadius="7" Padding="10,8" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding RuntimeNote}" Style="{StaticResource TextHint}" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Style="{StaticResource GhostButton}" Content="购买 / 续费" Command="{Binding GoPurchaseCommand}"
+                                        Foreground="{StaticResource GoldBrush}" />
+                                <Button Style="{StaticResource GhostButton}" Content="联系客服" Command="{Binding GoSupportCommand}"
+                                        Margin="4,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

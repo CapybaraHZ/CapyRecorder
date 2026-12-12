@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>CapyRecorder</AssemblyName>
+    <RootNamespace>CapyRecorder.App</RootNamespace>
+    <AssemblyTitle>CapyRecorder 卡皮录屏</AssemblyTitle>
+    <Product>CapyRecorder</Product>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <!--
+      UseCore=true  ：编译 Services/Core/*（直接调用 CapyRecorder.Core 公开类型）。
+      UseCore=false ：编译 Services/Stub/*（Core 尚未提供 API 时的诚实占位，所有录制/授权动作明确返回"未就绪"）。
+      Core 就绪后统一改为 true，删除 Stub。
+    -->
+    <UseCore Condition="'$(UseCore)' == ''">true</UseCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CapyRecorder.Core\CapyRecorder.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\pay-qr.jpg" />
+    <Content Include="Assets\site.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <None Remove="Assets\app.png" />
+    <None Remove="Assets\pay-qr.jpg" />
+    <None Remove="Assets\site.json" />
+    <None Remove="Assets\app.ico" />
+    <None Update="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseCore)' != 'true'">
+    <Compile Remove="Services\Core\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseCore)' == 'true'">
+    <Compile Remove="Services\Stub\**\*.cs" />
+  </ItemGroup>
+</Project>

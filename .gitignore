@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+*.user
+*.suo
+.vs/
+_spike/
+.tmp-shots/
+out/
+*.avi
+*.log
+!web/assets/*

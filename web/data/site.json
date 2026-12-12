@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T16:47:00Z",
+  "siteName": "CapyRecorder 卡皮录屏",
+  "supportWechat": "请向管理员索取客服微信",
+  "supportEmail": "请向管理员索取客服邮箱",
+  "supportHours": "工作日 10:00–20:00（人工回复，非即时）",
+  "adminPath": "admin.html",
+  "product": {
+    "name": "CapyRecorder",
+    "nameZh": "卡皮录屏",
+    "version": "1.0.0",
+    "tagline": "屏幕 / 摄像头 / 音频录制，一机一码激活"
+  },
+  "announcement": {
+    "enabled": true,
+    "level": "info",
+    "text": "本页为纯静态页面：付款后请把「订购信息」发给客服微信，管理员核对到账后人工回传激活码。没有自动开通，也没有实时通知。"
+  },
+  "password": {
+    "algo": "sha256-salt-prefix",
+    "version": 1,
+    "salt": "c1a9f0d34b7e5628",
+    "hash": "3160A4B5D2C8B5A89476AF7EF30FD40EDE3D47A64DB1DC735A16DDA8BAA53CBD"
+  },
+  "admin": {
+    "passwordVersion": 1,
+    "passwordAlgo": "sha256-salt-prefix",
+    "passwordSalt": "c1a9f0d34b7e5628",
+    "passwordHash": "3160A4B5D2C8B5A89476AF7EF30FD40EDE3D47A64DB1DC735A16DDA8BAA53CBD",
+    "passwordHint": "默认密码 Capybara；上线前务必按 web/config/README.txt 改掉。本文件是公开文件，哈希可被离线爆破。"
+  }
+}

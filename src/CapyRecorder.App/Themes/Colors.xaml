@@ -1,0 +1,67 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ===== 深色主题色板（规范：背景 #1B1D21 / 卡片 #24272C / 分隔 #33373E / 主文字 #ECEDEF
+         / 次文字 #9AA0A8 / 金色 #D9A441 / 成功 #3FA46A / 危险 #D9534F） ===== -->
+    <Color x:Key="BgColor">#FF1B1D21</Color>
+    <Color x:Key="BgDeepColor">#FF15171A</Color>
+    <Color x:Key="CardColor">#FF24272C</Color>
+    <Color x:Key="CardHoverColor">#FF2A2E34</Color>
+    <Color x:Key="LineColor">#FF33373E</Color>
+    <Color x:Key="TextColor">#FFECEDEF</Color>
+    <Color x:Key="SubTextColor">#FF9AA0A8</Color>
+    <Color x:Key="GoldColor">#FFD9A441</Color>
+    <Color x:Key="GoldHoverColor">#FFE5B457</Color>
+    <Color x:Key="GoldPressedColor">#FFB9882F</Color>
+    <Color x:Key="GoldSoftColor">#FF3A3320</Color>
+    <Color x:Key="SuccessColor">#FF3FA46A</Color>
+    <Color x:Key="DangerColor">#FFD9534F</Color>
+    <Color x:Key="DangerSoftColor">#FF3A2527</Color>
+    <Color x:Key="PreviewColor">#FF0E1013</Color>
+
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
+    <SolidColorBrush x:Key="BgDeepBrush" Color="{StaticResource BgDeepColor}" />
+    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHoverColor}" />
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+    <SolidColorBrush x:Key="SubTextBrush" Color="{StaticResource SubTextColor}" />
+    <SolidColorBrush x:Key="GoldBrush" Color="{StaticResource GoldColor}" />
+    <SolidColorBrush x:Key="GoldHoverBrush" Color="{StaticResource GoldHoverColor}" />
+    <SolidColorBrush x:Key="GoldPressedBrush" Color="{StaticResource GoldPressedColor}" />
+    <SolidColorBrush x:Key="GoldSoftBrush" Color="{StaticResource GoldSoftColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DangerSoftColor}" />
+    <SolidColorBrush x:Key="PreviewBrush" Color="{StaticResource PreviewColor}" />
+
+    <LinearGradientBrush x:Key="CardGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF272B31" Offset="0" />
+        <GradientStop Color="#FF22252A" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="GoldGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFE2B45C" Offset="0" />
+        <GradientStop Color="#FFD9A441" Offset="0.55" />
+        <GradientStop Color="#FFC6922F" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="EmptyArtBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF2E3540" Offset="0" />
+        <GradientStop Color="#FF23262B" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- 字体：中文 Microsoft YaHei UI；等宽 Consolas -->
+    <FontFamily x:Key="UiFont">Microsoft YaHei UI</FontFamily>
+    <FontFamily x:Key="MonoFont">Consolas, Microsoft YaHei UI</FontFamily>
+
+    <!-- 字号：标题 20 / 正文 14 / 辅助 12 -->
+    <system:Double x:Key="TitleFontSize" xmlns:system="clr-namespace:System;assembly=System.Runtime">20</system:Double>
+    <system:Double x:Key="BodyFontSize" xmlns:system="clr-namespace:System;assembly=System.Runtime">14</system:Double>
+    <system:Double x:Key="HintFontSize" xmlns:system="clr-namespace:System;assembly=System.Runtime">12</system:Double>
+
+    <CornerRadius x:Key="CardRadius">10</CornerRadius>
+    <CornerRadius x:Key="ControlRadius">8</CornerRadius>
+
+    <Thickness x:Key="CardPadding">20</Thickness>
+</ResourceDictionary>

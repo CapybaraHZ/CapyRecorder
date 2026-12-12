@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-11T16:47:00Z",
+  "plans": [
+    {
+      "planId": 1,
+      "code": "monthly",
+      "name": "月度版",
+      "priceFen": 1000,
+      "currency": "CNY",
+      "durationDays": 30,
+      "active": true
+    },
+    {
+      "planId": 2,
+      "code": "lifetime",
+      "name": "永久版",
+      "priceFen": 2500,
+      "currency": "CNY",
+      "durationDays": 65535,
+      "active": true
+    }
+  ]
+}
